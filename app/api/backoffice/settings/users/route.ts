@@ -15,11 +15,11 @@ export async function verifySuperAdmin(req: Request) {
 
   const { data: staffProfile } = await supabaseAdmin
     .from("staff_users")
-    .select("id, role")
-    .eq("id", user.id)
-    .single();
+    .select("id, role, status")
+    .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
+    .maybeSingle();
 
-  if (!staffProfile || staffProfile.role !== "super_admin") {
+  if (!staffProfile || staffProfile.status !== "active" || staffProfile.role !== "super_admin") {
     return { error: "Forbidden: Super Admin access required", status: 403 };
   }
 
@@ -146,6 +146,7 @@ export async function POST(req: Request) {
       .from("staff_users")
       .insert({
         id: userId,
+        auth_user_id: userId,
         email,
         full_name,
         department_id: finalPrimaryDeptId,

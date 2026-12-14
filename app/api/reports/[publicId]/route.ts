@@ -25,13 +25,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ publicId
         // Verify the user is a staff member
         const { data: staffProfile } = await supabaseAdmin
           .from("staff_users")
-          .select("id, role, department_id")
-          .eq("id", user.id)
+          .select("id, role, department_id, status")
+          .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
           .maybeSingle();
         
-        if (staffProfile) {
+        if (staffProfile && staffProfile.status === "active") {
           isAuthenticated = true;
-          staffProfileData = { ...staffProfile, user_id: user.id };
+          staffProfileData = { ...staffProfile, user_id: staffProfile.id };
         }
       }
     }

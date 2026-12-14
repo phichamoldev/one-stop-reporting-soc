@@ -2,11 +2,18 @@
 
 import React from "react";
 import Link from "next/link";
-import { ShieldAlert, LogOut, Home, ArrowLeft } from "lucide-react";
+import { ShieldAlert, LogOut, Home, LayoutDashboard } from "lucide-react";
 import { useStaffAuth } from "@/hooks/useStaffAuth";
+import { hasAccess } from "@/lib/auth-helpers";
 
 export default function UnauthorizedPage() {
-  const { user, profile, signOut, authError } = useStaffAuth();
+  const { user, profile, status, signOut, authError } = useStaffAuth();
+  const canReturnToBackoffice = Boolean(
+    status === "authenticated" &&
+      profile &&
+      !authError &&
+      hasAccess(profile.role, "/backoffice")
+  );
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
@@ -21,7 +28,9 @@ export default function UnauthorizedPage() {
 
         <p className="text-sm text-slate-500 mb-6 leading-relaxed">
           {authError?.message ||
-            "บัญชีของคุณไม่ได้รับอนุญาตให้เข้าใช้งานส่วนงานนี้ กรุณาติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์"}
+            (canReturnToBackoffice
+              ? "บัญชีของคุณไม่ได้รับอนุญาตให้เข้าใช้งานส่วนงานนี้ คุณสามารถกลับไปใช้งานหน้า Backoffice ตามสิทธิ์ของคุณได้"
+              : "บัญชีของคุณไม่ได้รับอนุญาตให้เข้าใช้งานส่วนงานนี้ กรุณาติดต่อผู้ดูแลระบบเพื่อขอสิทธิ์")}
         </p>
 
         {authError?.code && (
@@ -43,6 +52,16 @@ export default function UnauthorizedPage() {
         )}
 
         <div className="space-y-3">
+          {canReturnToBackoffice && (
+            <Link
+              href="/backoffice"
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-all shadow-sm"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              กลับสู่หน้าหลัก Backoffice
+            </Link>
+          )}
+
           <button
             onClick={() => signOut()}
             className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-semibold bg-primary text-white hover:bg-primary/95 transition-all shadow-lg shadow-primary/25 cursor-pointer"

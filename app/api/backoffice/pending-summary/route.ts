@@ -16,15 +16,19 @@ export async function GET(req: Request) {
 
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("staff_users")
-      .select("role, department_id")
-      .eq("id", user.id)
+      .select("id, role, department_id, status")
+      .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
       .maybeSingle();
 
     if (profileError || !profile) {
       return NextResponse.json({ error: "Staff profile not found" }, { status: 403 });
     }
 
-    const accessibleDeptIds = await getAccessibleDepartmentIds(user.id, profile, supabaseAdmin);
+    if (profile.status !== "active") {
+      return NextResponse.json({ error: "Staff account is inactive" }, { status: 403 });
+    }
+
+    const accessibleDeptIds = await getAccessibleDepartmentIds(profile.id, profile, supabaseAdmin);
 
     if (accessibleDeptIds.length === 1 && accessibleDeptIds[0] === -1) {
       return NextResponse.json({ error: "No permission", code: "NO_PERMISSION" }, { status: 403 });

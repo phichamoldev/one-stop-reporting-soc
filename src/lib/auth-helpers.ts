@@ -149,32 +149,46 @@ export function hasAccess(
 ): boolean {
   if (!role) return false;
 
+  const pathOnly = route.split("?")[0].split("#")[0];
+  const normalizedRoute =
+    pathOnly.length > 1 && pathOnly.endsWith("/")
+      ? pathOnly.slice(0, -1)
+      : pathOnly;
+
   // Exact matching for specific routes
-  if (route.startsWith("/backoffice/settings")) {
+  if (
+    normalizedRoute === "/backoffice/settings" ||
+    normalizedRoute.startsWith("/backoffice/settings/")
+  ) {
     return role === "super_admin";
   }
 
-  if (route === "/backoffice") {
+  if (normalizedRoute === "/backoffice") {
     return ["super_admin", "admin", "manager", "staff"].includes(role);
   }
 
   if (
-    route.startsWith("/backoffice/analytics") ||
-    route.startsWith("/backoffice/staff")
+    normalizedRoute === "/backoffice/analytics" ||
+    normalizedRoute.startsWith("/backoffice/analytics/") ||
+    normalizedRoute === "/backoffice/staff" ||
+    normalizedRoute.startsWith("/backoffice/staff/")
   ) {
     return ["super_admin", "admin", "manager"].includes(role);
   }
 
   if (
-    route.startsWith("/backoffice/reports") ||
-    route.startsWith("/backoffice/incidents") ||
-    route.startsWith("/backoffice/related-requests-lab")
+    normalizedRoute === "/backoffice/reports" ||
+    normalizedRoute.startsWith("/backoffice/reports/") ||
+    normalizedRoute === "/backoffice/incidents" ||
+    normalizedRoute.startsWith("/backoffice/incidents/") ||
+    normalizedRoute === "/backoffice/related-requests-lab" ||
+    normalizedRoute.startsWith("/backoffice/related-requests-lab/")
   ) {
     return ["super_admin", "admin", "manager", "staff"].includes(role);
   }
 
   // Default deny for unknown backoffice routes
-  if (route.startsWith("/backoffice")) {
+  if (normalizedRoute.startsWith("/backoffice")) {
     return false;
   }
 

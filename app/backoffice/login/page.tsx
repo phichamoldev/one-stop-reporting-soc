@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useStaffAuth } from "@/hooks/useStaffAuth";
+import { hasAccess } from "@/lib/auth-helpers";
 import { Lock, Mail, ArrowRight, Loader2 } from "lucide-react";
 
 export default function BackofficeLogin() {
@@ -21,8 +22,17 @@ export default function BackofficeLogin() {
     if (user) {
       if (profile) {
         const urlParams = new URLSearchParams(window.location.search);
-        const nextUrl = urlParams.get("next") || "/backoffice";
-        router.replace(nextUrl);
+        const rawNext = urlParams.get("next");
+        const isSafeNext = Boolean(
+          rawNext &&
+            (rawNext === "/backoffice" ||
+              rawNext.startsWith("/backoffice/") ||
+              rawNext.startsWith("/backoffice?")) &&
+            !rawNext.startsWith("/backoffice/login") &&
+            !rawNext.startsWith("/backoffice/unauthorized") &&
+            hasAccess(profile.role, rawNext)
+        );
+        router.replace(isSafeNext && rawNext ? rawNext : "/backoffice");
       } else {
         setErrorMsg(
           authError?.message ||

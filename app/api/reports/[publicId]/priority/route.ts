@@ -31,15 +31,15 @@ export async function PATCH(
 
     const { data: staffProfile, error: profileErr } = await supabaseAdmin
       .from("staff_users")
-      .select("id, role, department_id, full_name")
-      .eq("id", user.id)
+      .select("id, role, department_id, full_name, status")
+      .or(`id.eq.${user.id},auth_user_id.eq.${user.id}`)
       .maybeSingle();
 
-    if (profileErr || !staffProfile) {
+    if (profileErr || !staffProfile || staffProfile.status !== "active") {
       return NextResponse.json({ error: "Staff profile not found", code: "FORBIDDEN" }, { status: 403 });
     }
 
-    const accessibleDeptIds = await getAccessibleDepartmentIds(user.id, staffProfile, supabaseAdmin);
+    const accessibleDeptIds = await getAccessibleDepartmentIds(staffProfile.id, staffProfile, supabaseAdmin);
     if (accessibleDeptIds.length === 1 && accessibleDeptIds[0] === -1) {
       return NextResponse.json({ error: "No department access", code: "NO_PERMISSION" }, { status: 403 });
     }
